@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ThreeStrangers</title>
+<meta name="description" content="Anonymous, text-only group chat. You and two random strangers from around the world.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f7c548'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle'%3E💬%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --cream: #fdf6e9;
+  --paper: #fffdf8;
+  --ink: #3b2a20;
+  --muted: #7d6d62;
+  --yellow: #f7c548;
+  --blue: #bfe0f7;
+  --pink: #f9c6e3;
+  --mint: #bfead6;
+  --line: #3b2a20;
+  --radius: 18px;
+  --shadow: 0 5px 0 rgba(59, 42, 32, 0.9);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: "Avenir Next", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button, select, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 28px 20px 40px; }
+.home { max-width: 520px; margin: 0 auto; text-align: center; }
+.logo { width: 108px; height: 108px; margin: 8px auto 10px; display: block; }
+.brand { font-size: 1.15rem; font-weight: 700; margin: 0 0 22px; }
+h1 { font-size: clamp(2.2rem, 8vw, 3.2rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 18px; font-weight: 800; }
+.lede { color: var(--muted); font-size: 1.1rem; line-height: 1.65; margin: 0 0 30px; }
+
+.btn {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 20px 16px;
+  font-size: 1.2rem; font-weight: 700;
+  border: 3px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: var(--paper);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(59, 42, 32, 0.9); }
+.btn + .btn { margin-top: 20px; }
+.btn.yellow { background: var(--yellow); }
+.btn.blue { background: var(--blue); }
+.btn.pink { background: var(--pink); }
+.btn.mint { background: var(--mint); }
+.btn.small { width: auto; padding: 10px 16px; font-size: 1rem; border-width: 2px; box-shadow: 0 3px 0 rgba(59, 42, 32, 0.9); border-radius: 14px; }
+.btn.small:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(59, 42, 32, 0.9); }
+
+.sizes { display: flex; gap: 10px; margin: 0 0 18px; }
+.size {
+  flex: 1;
+  padding: 12px 6px;
+  font-weight: 700;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.size.on { background: var(--pink); box-shadow: 0 3px 0 rgba(59, 42, 32, 0.9); }
+.country {
+  width: 100%;
+  margin: 0 0 26px;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  text-align: left;
+}
+.country label { font-weight: 700; white-space: nowrap; }
+.country select {
+  flex: 1; min-width: 0;
+  background: transparent;
+  border: 0;
+  font-size: 1rem;
+  padding: 4px 0;
+}
+
+.notice {
+  margin-top: 28px;
+  background: var(--paper);
+  border: 1.5px solid rgba(59, 42, 32, 0.25);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  text-align: left;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 1rem;
+}
+.notice strong { color: var(--ink); }
+.online { margin-top: 22px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #2fae6a; display: inline-block; }
+
+.chat { height: 100dvh; max-width: 720px; margin: 0 auto; padding: 0; display: flex; flex-direction: column; align-items: stretch; }
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border-bottom: 3px solid var(--line);
+}
+.bar-info { min-width: 0; }
+.bar-title { font-weight: 800; font-size: 1.05rem; }
+.bar-sub { color: var(--muted); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-actions { display: flex; gap: 10px; flex-shrink: 0; }
+
+.members { display: flex; gap: 8px; padding: 10px 16px; flex-wrap: wrap; border-bottom: 1.5px solid rgba(59, 42, 32, 0.15); min-height: 52px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700; font-size: 0.9rem;
+}
+.chip.s0 { background: var(--yellow); }
+.chip.s1 { background: var(--blue); }
+.chip.s2 { background: var(--pink); }
+.chip.s3 { background: var(--mint); }
+.chip.gone { opacity: 0.4; text-decoration: line-through; }
+
+.log { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.msg { max-width: 82%; display: flex; flex-direction: column; gap: 4px; }
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.msg.them { align-self: flex-start; }
+.who { font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 0 6px; }
+.bubble {
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.msg.me .bubble { background: var(--ink); color: var(--cream); border-bottom-right-radius: 4px; }
+.msg.them .bubble { border-bottom-left-radius: 4px; }
+.msg.s0 .bubble { background: var(--yellow); }
+.msg.s1 .bubble { background: var(--blue); }
+.msg.s2 .bubble { background: var(--pink); }
+.msg.s3 .bubble { background: var(--mint); }
+.sys { align-self: center; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 4px 12px; max-width: 90%; }
+.typing { min-height: 22px; padding: 0 18px 4px; color: var(--muted); font-size: 0.85rem; }
+
+.composer { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 3px solid var(--line); background: var(--paper); }
+.composer textarea {
+  flex: 1; resize: none;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--cream);
+  padding: 11px 14px;
+  max-height: 120px;
+  line-height: 1.4;
+}
+.composer textarea:disabled { opacity: 0.5; }
+.composer .btn { flex-shrink: 0; }
+.composer .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.searching { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
+.searching i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bob 1s infinite ease-in-out; }
+.searching i:nth-child(2) { animation-delay: 0.15s; }
+.searching i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bob { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-5px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .searching i { animation: none; }
+  .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<main id="home" class="screen home">
+  <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="ThreeStrangers logo">
+    <rect x="4" y="4" width="112" height="112" rx="30" fill="#f7c548" stroke="#3b2a20" stroke-width="6"/>
+    <rect x="26" y="24" width="52" height="32" rx="14" fill="#fffdf8" stroke="#3b2a20" stroke-width="5"/>
+    <circle cx="42" cy="40" r="3.5" fill="#3b2a20"/><circle cx="52" cy="40" r="3.5" fill="#3b2a20"/><circle cx="62" cy="40" r="3.5" fill="#3b2a20"/>
+    <rect x="40" y="50" width="52" height="26" rx="12" fill="#f9c6e3" stroke="#3b2a20" stroke-width="5"/>
+    <rect x="50" y="68" width="48" height="26" rx="12" fill="#bfead6" stroke="#3b2a20" stroke-width="5"/>
+  </svg>
+  <p class="brand">ThreeStrangers</p>
+  <h1 id="headline">Talk to two new people.</h1>
+  <p class="lede">Anonymous, text-only group chat. You and random strangers from anywhere in the world, in one room. No names, no sign-up, no history. Messages are relayed live and never stored.</p>
+
+  <div class="sizes" role="radiogroup" aria-label="Room size">
+    <button type="button" class="size" role="radio" data-size="2" aria-checked="false">2 people</button>
+    <button type="button" class="size on" role="radio" data-size="3" aria-checked="true">3 people</button>
+    <button type="button" class="size" role="radio" data-size="4" aria-checked="false">4 people</button>
+  </div>
+
+  <div class="country">
+    <label for="country">I'm from</label>
+    <select id="country"></select>
+  </div>
+
+  <button id="startBtn" class="btn yellow" type="button">Start chatting</button>
+  <button id="infiniteBtn" class="btn blue" type="button"><span aria-hidden="true">∞</span> Infinite mode</button>
+
+  <section class="notice">
+    <strong>18+ only.</strong> By starting you confirm you are an adult and agree to be respectful: no harassment, hate, spam, illegal content or personal information. Strangers are strangers — stay safe.
+  </section>
+  <p class="online"><span class="dot"></span><span id="onlineCount">0</span> online</p>
+</main>
+
+<section id="chat" class="screen chat" hidden>
+  <header class="bar">
+    <div class="bar-info">
+      <div class="bar-title" id="barTitle">Looking for strangers</div>
+      <div class="bar-sub" id="barSub"></div>
+    </div>
+    <div class="bar-actions">
+      <button id="nextBtn" class="btn small yellow" type="button">Next</button>
+      <button id="leaveBtn" class="btn small" type="button">Leave</button>
+    </div>
+  </header>
+  <div class="members" id="members" aria-label="People in this room"></div>
+  <div class="log" id="log" role="log" aria-live="polite"></div>
+  <div class="typing" id="typing"></div>
+  <form class="composer" id="composer" autocomplete="off">
+    <textarea id="input" rows="1" maxlength="500" placeholder="Say something..." aria-label="Message" disabled></textarea>
+    <button id="sendBtn" class="btn small mint" type="submit" disabled>Send</button>
+  </form>
+</section>
+
+<script>
+const COUNTRIES = [
+  ['AR','Argentina'],['AU','Australia'],['AT','Austria'],['BD','Bangladesh'],['BE','Belgium'],['BR','Brazil'],['CA','Canada'],['CL','Chile'],['CN','China'],['CO','Colombia'],
+  ['CZ','Czechia'],['DK','Denmark'],['EG','Egypt'],['FI','Finland'],['FR','France'],['DE','Germany'],['GH','Ghana'],['GR','Greece'],['HK','Hong Kong'],['HU','Hungary'],
+  ['IN','India'],['ID','Indonesia'],['IR','Iran'],['IE','Ireland'],['IL','Israel'],['IT','Italy'],['JP','Japan'],['KE','Kenya'],['KR','South Korea'],['MY','Malaysia'],
+  ['MX','Mexico'],['MA','Morocco'],['NP','Nepal'],['NL','Netherlands'],['NZ','New Zealand'],['NG','Nigeria'],['NO','Norway'],['PK','Pakistan'],['PE','Peru'],['PH','Philippines'],
+  ['PL','Poland'],['PT','Portugal'],['RO','Romania'],['RU','Russia'],['SA','Saudi Arabia'],['SG','Singapore'],['ZA','South Africa'],['ES','Spain'],['LK','Sri Lanka'],['SE','Sweden'],
+  ['CH','Switzerland'],['TW','Taiwan'],['TH','Thailand'],['TR','Türkiye'],['UA','Ukraine'],['AE','United Arab Emirates'],['GB','United Kingdom'],['US','United States'],['VN','Vietnam']
+];
+const SLOT_NAMES = ['Stranger A', 'Stranger B', 'Stranger C', 'Stranger D'];
+const SIZE_WORDS = { 2: 'one new person', 3: 'two new people', 4: 'three new people' };
+
+const $ = (id) => document.getElementById(id);
+const home = $('home');
+const chat = $('chat');
+const log = $('log');
+const input = $('input');
+const sendBtn = $('sendBtn');
+const countrySelect = $('country');
+
+const state = { ws: null, mode: 'normal', me: null, peers: new Map(), typingTimers: new Map(), lastTyping: 0, size: 3 };
+
+function flag(code) {
+  if (!code) return '🌍';
+  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
+function countryName(code) {
+  const hit = COUNTRIES.find((c) => c[0] === code);
+  return hit ? hit[1] : 'Somewhere on Earth';
+}
+
+function fillCountries() {
+  const any = document.createElement('option');
+  any.value = '';
+  any.textContent = '🌍 Prefer not to say';
+  countrySelect.appendChild(any);
+  for (const [code, name] of COUNTRIES) {
+    const o = document.createElement('option');
+    o.value = code;
+    o.textContent = flag(code) + ' ' + name;
+    countrySelect.appendChild(o);
+  }
+  const saved = sessionStorage.getItem('ts-country');
+  if (saved !== null) countrySelect.value = saved;
+}
+
+function label(info) {
+  return SLOT_NAMES[info.slot] + ' ' + flag(info.country);
+}
+
+function scrollDown() {
+  log.scrollTop = log.scrollHeight;
+}
+
+function addSystem(text) {
+  const el = document.createElement('div');
+  el.className = 'sys';
+  el.textContent = text;
+  log.appendChild(el);
+  scrollDown();
+}
+
+function addMessage(text, info, mine) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (mine ? 'me' : 'them s' + info.slot);
+  const who = document.createElement('div');
+  who.className = 'who';
+  who.textContent = mine ? 'You' : label(info);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.append(who, bubble);
+  log.appendChild(wrap);
+  scrollDown();
+}
+
+function renderMembers() {
+  const box = $('members');
+  box.replaceChildren();
+  const all = [];
+  if (state.me) all.push({ info: state.me, you: true });
+  for (const p of state.peers.values()) all.push({ info: p, you: false });
+  all.sort((a, b) => a.info.slot - b.info.slot);
+  for (const { info, you } of all) {
+    const chip = document.createElement('span');
+    chip.className = 'chip s' + info.slot + (info.gone ? ' gone' : '');
+    chip.title = countryName(info.country);
+    chip.textContent = (you ? 'You ' : SLOT_NAMES[info.slot] + ' ') + flag(info.country);
+    box.appendChild(chip);
+  }
+  const live = all.filter((a) => !a.info.gone).length;
+  $('barSub').textContent = live > 1 ? live + ' of ' + state.size + ' in this room' + (state.mode === 'infinite' ? ' · infinite mode' : '') : '';
+}
+
+function setSearching(on) {
+  const title = $('barTitle');
+  title.textContent = on ? 'Looking for strangers' : 'Connected';
+  if (on) {
+    const dots = document.createElement('span');
+    dots.className = 'searching';
+    dots.innerHTML = '<i></i><i></i><i></i>';
+    title.appendChild(dots);
+  }
+  input.disabled = on && !state.me;
+  sendBtn.disabled = input.disabled;
+}
+
+function resetRoom() {
+  state.me = null;
+  state.peers.clear();
+  for (const t of state.typingTimers.values()) clearTimeout(t);
+  state.typingTimers.clear();
+  log.replaceChildren();
+  $('typing').textContent = '';
+  $('members').replaceChildren();
+  $('barSub').textContent = '';
+  input.value = '';
+  input.disabled = true;
+  sendBtn.disabled = true;
+}
+
+function wsUrl() {
+  return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+}
+
+function connect() {
+  return new Promise((resolve, reject) => {
+    if (state.ws && state.ws.readyState === 1) {
+      resolve();
+      return;
+    }
+    const ws = new WebSocket(wsUrl());
+    state.ws = ws;
+    ws.onopen = () => resolve();
+    ws.onerror = () => reject(new Error('connect'));
+    ws.onmessage = (e) => handle(JSON.parse(e.data));
+    ws.onclose = () => {
+      if (state.ws === ws) {
+        state.ws = null;
+        if (!chat.hidden) {
+          addSystem('Connection lost. Press Next to reconnect.');
+          input.disabled = true;
+          sendBtn.disabled = true;
+        }
+      }
+    };
+  });
+}
+
+function sendJson(payload) {
+  if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(payload));
+}
+
+function handle(m) {
+  if (m.t === 'online') {
+    $('onlineCount').textContent = m.n.toLocaleString();
+  } else if (m.t === 'waiting') {
+    addSystem('Waiting for other people to join...');
+    setSearching(true);
+  } else if (m.t === 'matched') {
+    state.me = m.you;
+    state.peers.clear();
+    for (const p of m.members) state.peers.set(p.id, p);
+    const others = m.members.length;
+    setSearching(false);
+    input.disabled = false;
+    sendBtn.disabled = false;
+    if (others === 0) {
+      setSearching(true);
+      input.disabled = false;
+      sendBtn.disabled = false;
+    } else {
+      addSystem('You are chatting with ' + others + (others === 1 ? ' stranger' : ' strangers') + '. Say hi!');
+    }
+    renderMembers();
+    input.focus();
+  } else if (m.t === 'peer_join') {
+    state.peers.set(m.peer.id, m.peer);
+    addSystem(label(m.peer) + ' joined.');
+    setSearching(false);
+    renderMembers();
+  } else if (m.t === 'peer_leave') {
+    const p = state.peers.get(m.id);
+    if (p) {
+      state.peers.delete(m.id);
+      addSystem(label(p) + ' left the chat.');
+      if (state.peers.size === 0) {
+        addSystem(state.mode === 'infinite' ? 'Waiting for someone new to join...' : 'Everyone else left. Press Next to meet new people.');
+        if (state.mode === 'infinite') setSearching(true);
+      }
+      renderMembers();
+    }
+  } else if (m.t === 'msg') {
+    const p = state.peers.get(m.from);
+    if (p) {
+      addMessage(m.text, p, false);
+      $('typing').textContent = '';
+    }
+  } else if (m.t === 'typing') {
+    const p = state.peers.get(m.from);
+    if (!p) return;
+    $('typing').textContent = SLOT_NAMES[p.slot] + ' is typing...';
+    clearTimeout(state.typingTimers.get(m.from));
+    state.typingTimers.set(m.from, setTimeout(() => { $('typing').textContent = ''; }, 2500));
+  } else if (m.t === 'slow') {
+    addSystem('Slow down a little.');
+  }
+}
+
+async function start(mode) {
+  state.mode = mode;
+  sessionStorage.setItem('ts-country', countrySelect.value);
+  home.hidden = true;
+  chat.hidden = false;
+  resetRoom();
+  setSearching(true);
+  try {
+    await connect();
+    sendJson({ t: 'join', mode, size: state.size, country: countrySelect.value });
+  } catch {
+    addSystem('Could not reach the server. Check your connection and press Next to retry.');
+  }
+}
+
+function leave() {
+  sendJson({ t: 'leave' });
+  resetRoom();
+  chat.hidden = true;
+  home.hidden = false;
+}
+
+async function next() {
+  resetRoom();
+  setSearching(true);
+  try {
+    await connect();
+    sendJson({ t: 'join', mode: state.mode, size: state.size, country: countrySelect.value });
+  } catch {
+    addSystem('Could not reach the server. Press Next to retry.');
+  }
+}
+
+function submit() {
+  const text = input.value.replace(/\s+/g, ' ').trim();
+  if (!text || !state.me || state.peers.size === 0) return;
+  sendJson({ t: 'msg', text });
+  addMessage(text, state.me, true);
+  input.value = '';
+  input.style.height = 'auto';
+}
+
+fillCountries();
+
+function setSize(n) {
+  state.size = n;
+  $('headline').textContent = 'Talk to ' + SIZE_WORDS[n] + '.';
+  document.querySelectorAll('.size').forEach((b) => {
+    const on = Number(b.dataset.size) === n;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on);
+  });
+  sessionStorage.setItem('ts-size', n);
+}
+
+document.querySelectorAll('.size').forEach((b) => b.addEventListener('click', () => setSize(Number(b.dataset.size))));
+setSize(Number(sessionStorage.getItem('ts-size')) || 3);
+
+$('startBtn').addEventListener('click', () => start('normal'));
+$('infiniteBtn').addEventListener('click', () => start('infinite'));
+$('leaveBtn').addEventListener('click', leave);
+$('nextBtn').addEventListener('click', next);
+$('composer').addEventListener('submit', (e) => {
+  e.preventDefault();
+  submit();
+});
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    submit();
+  }
+});
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  const now = Date.now();
+  if (now - state.lastTyping > 1500 && state.peers.size > 0) {
+    state.lastTyping = now;
+    sendJson({ t: 'typing' });
+  }
+});
+
+connect().catch(() => {});
+</script>
+</body>
+</html>
