@@ -8,6 +8,9 @@ const SIZES = [2, 3, 4];
 const MAX_TEXT = 500;
 const RATE_WINDOW_MS = 4000;
 const RATE_LIMIT = 6;
+const REPORT_THRESHOLD = 2;
+const REPORT_WINDOW_MS = 60 * 60 * 1000;
+const BAN_MS = 24 * 60 * 60 * 1000;
 
 const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
 
@@ -30,6 +33,8 @@ const wss = new WebSocketServer({ server, maxPayload: 4096 });
 
 const rooms = new Map();
 const queues = { 2: [], 3: [], 4: [] };
+const bans = new Map();
+const reports = new Map();
 let nextClientId = 1;
 let nextRoomId = 1;
 
@@ -146,7 +151,43 @@ function handleMessage(client, data) {
   client.stamps.push(now);
   const text = data.text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
   if (!text) return;
-  broadcast(client.room, { t: 'msg', from: client.id, text }, client);
+  for (const member of client.room.members) {
+    if (member !== client && !member.blocked.has(client.id)) send(member, { t: 'msg', from: client.id, text });
+  }
+}
+
+function clientIp(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function isBanned(ip) {
+  const until = bans.get(ip);
+  if (!until) return false;
+  if (until < Date.now()) {
+    bans.delete(ip);
+    return false;
+  }
+  return true;
+}
+
+function handleReport(client, data) {
+  if (!client.room) return;
+  let target = null;
+  for (const member of client.room.members) if (member.id === data.id) target = member;
+  if (!target || target === client) return;
+  client.blocked.add(target.id);
+  const now = Date.now();
+  const log = (reports.get(target.ip) || []).filter((r) => now - r.at < REPORT_WINDOW_MS);
+  if (!log.some((r) => r.by === client.ip)) log.push({ by: client.ip, at: now });
+  reports.set(target.ip, log);
+  if (log.length >= REPORT_THRESHOLD) {
+    bans.set(target.ip, now + BAN_MS);
+    reports.delete(target.ip);
+    send(target, { t: 'banned' });
+    target.ws.close();
+  }
 }
 
 function onlineCount() {
@@ -158,8 +199,16 @@ function broadcastOnline() {
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(payload);
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  const ip = clientIp(req);
+  if (isBanned(ip)) {
+    ws.send(JSON.stringify({ t: 'banned' }));
+    ws.close();
+    return;
+  }
   const client = {
+    ip,
+    blocked: new Set(),
     id: nextClientId++,
     ws,
     room: null,
@@ -187,6 +236,7 @@ wss.on('connection', (ws) => {
     if (data.t === 'join') handleJoin(client, data);
     else if (data.t === 'msg') handleMessage(client, data);
     else if (data.t === 'typing' && client.room) broadcast(client.room, { t: 'typing', from: client.id }, client);
+    else if (data.t === 'report') handleReport(client, data);
     else if (data.t === 'leave') detach(client);
   });
 
